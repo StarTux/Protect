@@ -51,9 +51,9 @@ import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketEntityEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerEggThrowEvent;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
@@ -146,6 +146,17 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
     private void onPlayerInteract(PlayerInteractEvent event) {
         final Player player = event.getPlayer();
         final Block block = event.getClickedBlock();
+        // Sulfur cube buckets do not fire PlayerBucketEmptyEvent, so guard
+        // their placement through the interact event instead.
+        if (event.hasItem() && event.getItem().getType() == Material.SULFUR_CUBE_BUCKET
+            && (event.getAction() == Action.RIGHT_CLICK_BLOCK || event.getAction() == Action.RIGHT_CLICK_AIR)) {
+            final Block target = block != null ? block : player.getLocation().getBlock();
+            if (!onProtectEvent(player, target, null)) {
+                event.setUseItemInHand(Event.Result.DENY);
+                return;
+            }
+        }
+        if (block == null) return;
         final ProtectWorld pworld = getProtectWorld(block.getWorld());
         if (event.getAction() == Action.PHYSICAL) {
             // Protect farmland and turtle eggs from trampling but
@@ -255,15 +266,9 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
         final Entity entity = event.getRightClicked();
         final EntityType entityType = entity.getType();
         if (entityType == EntityType.PIG) return;
+        if (entityType == EntityType.SULFUR_CUBE) return;
         if (entity instanceof Boat) return;
         onProtectEvent(event.getPlayer(), entity.getLocation().getBlock(), event);
-    }
-
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
-    private void onPlayerInteractAtEntity(PlayerInteractAtEntityEvent event) {
-        if (event.getRightClicked().getType() == EntityType.PIG) return;
-        if (isHostileMob(event.getRightClicked())) return;
-        onProtectEvent(event.getPlayer(), event.getRightClicked().getLocation().getBlock(), event);
     }
 
     private Player getPlayerDamager(Entity damager) {
@@ -409,6 +414,24 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
     private void onPlayerBucketFill(PlayerBucketFillEvent event) {
         onProtectEvent(event.getPlayer(), event.getBlock(), event);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
+    private void onPlayerBucketEntity(PlayerBucketEntityEvent event) {
+        final Player player = event.getPlayer();
+        final Entity entity = event.getEntity();
+        if (onProtectEvent(player, entity.getLocation().getBlock(), event)) return;
+        if (entity.getType() == EntityType.SULFUR_CUBE && event.isCancelled()) {
+            // Some clients optimistically hide sulfur cubes when
+            // bucketing it, even though the server cancels the bucket
+            // event.  Resend it to this player after the interaction
+            // has been processed.
+            Bukkit.getScheduler().runTask(this, () -> {
+                    if (!player.isOnline() || !entity.isValid()) return;
+                    player.hideEntity(this, entity);
+                    player.showEntity(this, entity);
+                });
+        }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)

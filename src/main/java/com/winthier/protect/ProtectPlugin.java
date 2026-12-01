@@ -6,6 +6,7 @@ import com.cavetale.core.event.entity.PlayerEntityAbilityQuery;
 import com.destroystokyo.paper.MaterialTags;
 import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
 import io.papermc.paper.event.block.PlayerShearBlockEvent;
+import io.papermc.paper.event.entity.EntityBreakByEntityEvent;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.NonNull;
@@ -377,6 +378,15 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
                 event.setCancelled(true);
             default: break;
             }
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
+    private void onEntityBreakByEntity(final EntityBreakByEntityEvent event) {
+        final Entity entity = event.getEntity();
+        if (entity.getType() != EntityType.CUSHION) return;
+        if (event.getDamageSource().getCausingEntity() instanceof Player player) {
+            onProtectEvent(player, entity.getLocation().getBlock(), event);
         }
     }
 

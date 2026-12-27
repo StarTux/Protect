@@ -7,6 +7,7 @@ import com.destroystokyo.paper.MaterialTags;
 import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
 import io.papermc.paper.event.block.PlayerShearBlockEvent;
 import io.papermc.paper.event.entity.EntityBreakByEntityEvent;
+import io.papermc.paper.event.entity.EntityBreakEvent;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.NonNull;
@@ -383,10 +384,21 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
+    private void onEntityBreak(final EntityBreakEvent event) {
+        if (event instanceof EntityBreakByEntityEvent) return;
+        final Entity entity = event.getEntity();
+        if (getProtectWorld(entity.getWorld()).isProtected(entity.getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
     private void onEntityBreakByEntity(final EntityBreakByEntityEvent event) {
         final Entity entity = event.getEntity();
         if (event.getDamageSource().getCausingEntity() instanceof Player player) {
             onProtectEvent(player, entity.getLocation().getBlock(), event);
+        } else if (getProtectWorld(entity.getWorld()).isProtected(entity.getLocation())) {
+            event.setCancelled(true);
         }
     }
 

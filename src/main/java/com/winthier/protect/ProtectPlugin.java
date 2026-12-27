@@ -385,7 +385,6 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
     private void onEntityBreakByEntity(final EntityBreakByEntityEvent event) {
         final Entity entity = event.getEntity();
-        if (entity.getType() != EntityType.CUSHION) return;
         if (event.getDamageSource().getCausingEntity() instanceof Player player) {
             onProtectEvent(player, entity.getLocation().getBlock(), event);
         }
@@ -406,7 +405,7 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
             onProtectEvent(player, event.getEntity().getLocation().getBlock(), event);
         } else {
             final Entity entity = event.getEntity();
-            if (!getProtectWorld(entity.getWorld()).isProtected(entity.getLocation())) {
+            if (getProtectWorld(entity.getWorld()).isProtected(entity.getLocation())) {
                 event.setCancelled(true);
             }
         }

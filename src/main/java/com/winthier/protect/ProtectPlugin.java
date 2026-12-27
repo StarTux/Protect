@@ -268,6 +268,7 @@ public final class ProtectPlugin extends JavaPlugin implements Listener {
         final EntityType entityType = entity.getType();
         if (entityType == EntityType.PIG) return;
         if (entityType == EntityType.SULFUR_CUBE) return;
+        if (entityType == EntityType.CUSHION) return;
         if (entity instanceof Boat) return;
         onProtectEvent(event.getPlayer(), entity.getLocation().getBlock(), event);
     }
